@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTA Library Database</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --blue:#00ccff;
+    --gold:#ffcc00;
+    --dark:#050a14;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+    font-family:'Rajdhani';
+    background:#000;
+    color:white;
+    overflow:hidden;
+}
+
+/* GTA BACKGROUND */
+.bg{
+    position:fixed;
+    inset:0;
+    background:url('https://wallpapercave.com/wp/wp1892773.jpg') center/cover;
+    filter:brightness(0.4);
+    z-index:-1;
+}
+
+/* LOADING */
+#loading{
+    position:fixed;
+    inset:0;
+    background:#000;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.bar{width:300px;height:3px;background:#222;margin-top:20px;}
+.progress{height:100%;width:0;background:var(--blue);}
+
+/* START */
+#start{
+    position:fixed;
+    inset:0;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    background:url('https://wallpapercave.com/wp/wp1892792.jpg') center/cover;
+}
+
+.start-btn{
+    margin-top:20px;
+    cursor:pointer;
+    font-family:Orbitron;
+    letter-spacing:5px;
+}
+
+/* MAIN */
+#main{
+    display:none;
+    padding:30px;
+    height:100vh;
+    overflow:hidden;
+}
+
+.top{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:20px;
+}
+
+input{
+    padding:10px;
+    width:300px;
+}
+
+/* GRID */
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    gap:20px;
+    max-height:75vh;
+    overflow:auto;
+}
+
+.card{
+    background:rgba(0,0,0,0.7);
+    border:1px solid rgba(255,255,255,0.1);
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:translateY(-5px);
+    border-color:var(--blue);
+}
+
+.card img{
+    width:100%;
+    height:220px;
+    object-fit:cover;
+}
+
+.details{
+    padding:10px;
+}
+
+.tag{
+    background:var(--blue);
+    color:black;
+    font-size:0.7rem;
+    padding:3px;
+}
+
+/* BUTTON */
+.btn-add{
+    position:fixed;
+    bottom:30px;
+    right:30px;
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    background:var(--gold);
+    border:none;
+    font-size:2rem;
+    cursor:pointer;
+}
+
+/* MODAL */
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.8);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+.box{
+    background:#111;
+    padding:20px;
+    width:300px;
+}
+
+.box input{
+    width:100%;
+    margin-bottom:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="bg"></div>
+
+<!-- LOADING -->
+<div id="loading">
+<h2>LOADING DATABASE...</h2>
+<div class="bar"><div class="progress" id="prog"></div></div>
+</div>
+
+<!-- START -->
+<div id="start" onclick="enter()">
+<h1 style="font-family:Orbitron">WELCOME</h1>
+<div class="start-btn">ENTER DATABASE</div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+<div class="top">
+<h1 style="font-family:Orbitron">ALK LIBRARY</h1>
+<input id="search" placeholder="Cari buku...">
+</div>
+
+<div class="grid" id="list"></div>
+
+</div>
+
+<button class="btn-add" onclick="openModal()">+</button>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+<div class="box">
+<h3>Tambah Buku</h3>
+<input id="name" placeholder="Nama Alias">
+<input id="path" placeholder="Kategori">
+<input id="year" placeholder="Tahun">
+<input id="desc" placeholder="Judul Buku">
+<input id="img" placeholder="URL Gambar">
+<button onclick="save()">CONFIRM</button>
+<button onclick="closeModal()">CANCEL</button>
+</div>
+</div>
+
+<script>
+
+/* DATA FINAL */
+let data=[
+{name:"Sastra di tapal batas",path:"Kesusastraan Banjar",year:"2012",desc:"Jamal T. Suryanata",img:"https://opac.uin-antasari.ac.id/lib/minigalnano/createthumb.php?filename=images/docs/cover_sastra-di-tapal-batas-tradisi-cerpen-banjar-1980-2000-20251218135853.jpeg&width=200"},
+{name:"Kerajaan Banjar dalam Bingkai Nusantara",path:"Sejarah Banjar",year:"2013",desc:"AHMAD, Barjie B",img:"https://opac.uin-antasari.ac.id/lib/minigalnano/createthumb.php?filename=images/docs/Kerajaan_Banjar_dalam_Bingkai_Nusantara.jpg.jpg&width=200"},
+{name:"Shalawat Al-Banjari",path:"Shalawat do'a dan dzikir",year:"2022",desc:"Darul Quthni dkk",img:"https://opac.uin-antasari.ac.id/lib/minigalnano/createthumb.php?filename=images/docs/cover_shalawat-al-banjari-sejarah-keunikan-dan-sebenarnya-20240724105234.jpg&width=200"},
+{name:"Pemikiran HMI relevansinya dengan sejarah perjuangan bangsa Indonesia",path:"Sejarah Indonesia HMI",year:"1997",desc:"Agussalim Sitompul",img:"https://opac.uin-antasari.ac.id/lib/minigalnano/createthumb.php?filename=images/docs/cover_pemikiran-hmi-relevansinya-dengan-sejarah-perjuangan-bangsa-indonesia-20250916150058.png&width=200"},
+{name:"Islam Dalam Madilog",path:"ISLAM UMUM",year:"2014",desc:"Malaka, Tan",img:"https://opac.uin-antasari.ac.id/lib/minigalnano/createthumb.php?filename=images/docs/islam_dalam_madilog.jpg.jpg&width=200"},
+{name:"Logika Informatika (Dasar-dasar Logika untuk Pemrograman Komputer & Perancangan Komputer)",path:"Ilmu Komputer",year:"2003",desc:"Suprapto",img:"https://opac.uin-antasari.ac.id/lib/minigalnano/createthumb.php?filename=images/docs/logika.jpg.jpg&width=200"}
+];
+
+/* LOADING */
+let p=0;
+let load=setInterval(()=>{
+    p+=10;
+    document.getElementById("prog").style.width=p+"%";
+    if(p>=100){
+        clearInterval(load);
+        document.getElementById("loading").style.display="none";
+        document.getElementById("start").style.display="flex";
+    }
+},100);
+
+/* ENTER */
+function enter(){
+    document.getElementById("start").style.display="none";
+    document.getElementById("main").style.display="block";
+    render(data);
+}
+
+/* RENDER */
+function render(arr){
+    const list=document.getElementById("list");
+    list.innerHTML="";
+    arr.forEach((d,i)=>{
+        list.innerHTML+=`
+        <div class="card">
+        <img src="${d.img}">
+        <div class="details">
+        <span class="tag">${d.path}</span>
+        <h3>${d.name}</h3>
+        <p>${d.year}</p>
+        <p>${d.desc}</p>
+        <button onclick="del(${i})">Hapus</button>
+        </div></div>`;
+    });
+}
+
+/* DELETE */
+function del(i){
+    if(confirm("Hapus?")){
+        data.splice(i,1);
+        render(data);
+    }
+}
+
+/* SEARCH */
+document.getElementById("search").addEventListener("keyup",function(){
+    let q=this.value.toLowerCase();
+    render(data.filter(d=>d.desc.toLowerCase().includes(q)));
+});
+
+/* MODAL */
+function openModal(){modal.style.display="flex";}
+function closeModal(){modal.style.display="none";}
+
+/* SAVE */
+function save(){
+    let d={
+        name:name.value,
+        path:path.value,
+        year:year.value,
+        desc:desc.value,
+        img:img.value
+    };
+    data.unshift(d);
+    render(data);
+    closeModal();
+}
+
+</script>
+
+</body>
+</html>
